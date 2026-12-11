@@ -1,0 +1,764 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Menara Polinom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Game pixel art bertema menara untuk belajar matematika suku banyak (polinom). Pemain memanjat 6 lantai, membaca materi, menjawab soal pilihan ganda A sampai E untuk mengalahkan penjaga, mengisi refleksi, lalu mendapat salah satu dari tiga ending. Mirip game RPG 8-bit dan tower climbing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap">
+<style>
+/* Layout concept: one pixel-art tower, one column. Every screen is a floor of the same stone-and-gold arcade cabinet. */
+:root{
+  color-scheme:dark;
+  --bg:#13102b; --panel:#221d4a; --panel2:#2d2763; --edge:#0a0820;
+  --ink:#f3efff; --muted:#aaa2d8; --gold:#ffcf4a; --gold-d:#c9962a;
+  --cyan:#66d9e8; --good:#5be37d; --bad:#ff5d6c;
+  --font-d:'Press Start 2P',ui-monospace,Menlo,monospace;
+  --font-b:'Pixelify Sans',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:17px;line-height:1.5;
+  padding-block:12px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{max-width:680px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-d);font-weight:400;line-height:1.5;margin:0 0 12px;text-wrap:balance}
+h1{font-size:24px;color:var(--gold);text-align:center;text-shadow:3px 3px 0 #000}
+h2{font-size:14px;color:var(--gold)}
+h3{font-size:12px;color:var(--cyan)}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin-bottom:4px}
+sup,sub{font-size:.7em;line-height:0}
+button{font-family:inherit}
+.px{box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge)}
+.panel{background:var(--panel);padding:16px;margin:4px 4px 16px;
+  box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),inset 0 0 0 2px #3a3380}
+.frame{margin:4px;background:#000;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 0 0 8px #3a3380}
+.frame canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.screen[hidden]{display:none}
+.screen{animation:pop .25s steps(4)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{50%{transform:translateY(-3px)}}
+
+/* top bar */
+#bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 4px 16px}
+#stepper{display:flex;gap:6px;order:3;flex-basis:100%}
+#stepper span{flex:1;text-align:center;font-family:var(--font-d);font-size:8px;padding:9px 2px;background:var(--panel);color:var(--muted);
+  box-shadow:0 -2px 0 var(--edge),0 2px 0 var(--edge),-2px 0 0 var(--edge),2px 0 0 var(--edge)}
+#stepper span.on{background:var(--gold);color:#2a1c00}
+#stepper span.done{color:var(--good)}
+
+/* buttons */
+.btn{font-family:var(--font-d);font-size:11px;line-height:1.5;color:#2a1c00;background:var(--gold);border:0;padding:12px 14px;margin:3px;cursor:pointer;
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 var(--gold-d),inset 3px 3px 0 0 #ffe590}
+.btn.alt{background:var(--panel2);color:var(--ink);
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 #1a1640,inset 3px 3px 0 0 #3d3585}
+.btn.sm{font-size:9px;padding:9px 10px}
+.btn:active:not(:disabled){transform:translateY(2px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.opt:focus-visible,.dlg:focus-visible,.seg button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+
+/* title */
+.tagline{text-align:center;color:var(--muted);margin:16px 0}
+.field{display:flex;flex-direction:column;gap:6px;max-width:320px;margin:0 auto 8px}
+.field label{font-family:var(--font-d);font-size:9px;color:var(--muted)}
+input[type=text]{background:#171340;color:var(--ink);border:2px solid #3d3585;font:inherit;padding:10px;width:100%}
+textarea{width:100%;min-height:84px;background:#171340;color:var(--ink);border:2px solid #3d3585;font:inherit;padding:10px;resize:vertical}
+
+/* dialog */
+.dlg{background:var(--panel);padding:16px 16px 28px;margin:18px 4px 8px;min-height:140px;position:relative;cursor:pointer;
+  box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),inset 0 0 0 2px #3a3380}
+.dlg .who{font-family:var(--font-d);font-size:10px;color:var(--gold);margin-bottom:10px}
+.dlg.done::after{content:"";position:absolute;right:16px;bottom:12px;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0;animation:blink 1s steps(2) infinite}
+
+/* learning goals */
+.goals{list-style:none;padding:0;margin:0 0 12px}
+.goals li{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;margin-bottom:10px}
+.goals b{font-family:var(--font-d);font-size:11px;background:var(--panel2);height:32px;display:grid;place-items:center;color:var(--gold)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.flow span{font-family:var(--font-d);font-size:8px;background:var(--panel2);padding:8px 8px}
+
+/* map */
+.floor{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);padding:12px;margin:12px 4px}
+.floor .num{font-family:var(--font-d);font-size:16px;background:var(--panel2);height:44px;display:grid;place-items:center}
+.floor.next .num{background:var(--gold);color:#2a1c00;animation:pulse 1s steps(2) infinite}
+.floor.done .num{background:#1d4d33;color:var(--good)}
+.floor.locked{opacity:.55}
+.fn{font-family:var(--font-d);font-size:10px;line-height:1.6;color:var(--ink)}
+.fe{color:var(--muted);font-size:15px}
+.acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.acts.lk{color:var(--muted);font-size:15px}
+.stars{display:flex;gap:3px;align-items:center}
+.stars svg{width:15px;height:15px;display:block}
+.stars.big svg{width:28px;height:28px}
+.maphead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 4px 0}
+.maphead .stars svg{width:18px;height:18px}
+.sc{font-family:var(--font-d);font-size:10px;color:var(--muted)}
+
+/* materi */
+.goalbox{background:#12304a;border:2px solid #2b6a8a;padding:10px 12px;margin-bottom:14px;font-size:16px}
+.goalbox b{font-family:var(--font-d);font-size:9px;color:var(--cyan);display:block;margin-bottom:4px}
+.rule{background:#171340;padding:12px;margin:12px 0;font-size:18px;overflow-wrap:anywhere;outline:2px dashed #4a42a0;outline-offset:-2px}
+.ex{background:#1b1a4f;padding:12px;margin:12px 0;border:2px solid #3d3585;overflow-wrap:anywhere}
+.tip{background:#12304a;padding:12px;margin:12px 0;border:2px solid #2b6a8a}
+.warn{color:#ffb4bd}
+.tblwrap{overflow-x:auto;margin:12px 0}
+.tbl{border-collapse:collapse;width:100%}
+.tbl th,.tbl td{border:2px solid #3d3585;padding:6px 8px;text-align:center}
+.tbl th{background:var(--panel2);font-family:var(--font-d);font-size:9px;font-weight:400}
+.dots{display:flex;gap:6px;justify-content:center;margin:10px 0 0}
+.dots i{width:12px;height:12px;background:#3d3585;display:block}
+.dots i.on{background:var(--gold)}
+
+/* battle */
+.hud{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 4px 14px;flex-wrap:wrap}
+.hud .lab{font-family:var(--font-d);font-size:8px;color:var(--muted);margin-bottom:6px}
+#hHearts,#eHP{display:flex;gap:4px}
+#hHearts svg{width:24px;height:22px;display:block}
+#eHP i{width:22px;height:10px;background:#3a1a2a;display:block}
+#eHP i.on{background:var(--bad)}
+.q{font-size:19px;margin:0 0 14px;overflow-wrap:anywhere}
+.qn{font-family:var(--font-d);font-size:9px;color:var(--muted);margin-bottom:8px}
+.opt{display:flex;gap:12px;align-items:center;width:calc(100% - 6px);margin:0 3px 10px;text-align:left;color:var(--ink);font-size:17px;line-height:1.4;background:var(--panel2);border:0;padding:10px 12px;cursor:pointer;
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 #1a1640,inset 3px 3px 0 0 #3d3585}
+.opt:hover:not(:disabled){background:#383080}
+.opt:disabled{cursor:default}
+.opt .ltr{flex:none;width:32px;height:32px;display:grid;place-items:center;background:var(--gold);color:#2a1c00;font-family:var(--font-d);font-size:12px}
+.opt .otx{min-width:0;overflow-wrap:anywhere}
+.opt.ok{background:#1d5a3a}
+.opt.no{background:#6a2236}
+.opt.dim{opacity:.5}
+.fb{margin-top:6px;padding:12px;background:#171340;overflow-wrap:anywhere}
+.fb b{font-family:var(--font-d);font-size:10px;display:block;margin-bottom:6px}
+.fb b.ok{color:var(--good)}
+.fb b.no{color:var(--bad)}
+.result{text-align:center}
+.result .stars{justify-content:center;margin:8px 0 14px}
+
+/* refleksi */
+.rrow{padding:12px 0;border-bottom:2px dashed #3d3585}
+.rrow:last-child{border-bottom:0}
+.rt .rg{color:var(--muted);font-size:15px;margin:4px 0 6px}
+.rt b{font-family:var(--font-d);font-size:10px;color:var(--gold)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.seg button{font-family:var(--font-d);font-size:8px;line-height:1.5;padding:9px 8px;color:var(--ink);background:var(--panel2);border:0;cursor:pointer;
+  box-shadow:0 -2px 0 var(--edge),0 2px 0 var(--edge),-2px 0 0 var(--edge),2px 0 0 var(--edge)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2a1c00}
+.rq{margin-bottom:14px}
+.rq label{display:block;margin-bottom:6px}
+.saran{background:#3a1a2a;padding:10px 12px;margin:12px 0;border:2px solid #7a2a44}
+
+/* ending */
+.etitle{text-align:center}
+.etitle small{display:block;font-family:var(--font-d);font-size:9px;color:var(--muted);margin-bottom:8px}
+.sumtbl{width:100%;border-collapse:collapse;margin:10px 0}
+.sumtbl td{padding:6px 4px;border-bottom:2px dashed #3d3585}
+.sumtbl td:last-child{text-align:right}
+@media (min-width:560px){h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.screen,.floor.next .num,.dlg.done::after{animation:none}}
+</style>
+
+<div id="app">
+  <header id="bar">
+    <button id="bBack" class="btn alt sm" hidden>&lt; PETA</button>
+    <button id="bSfx" class="btn alt sm" aria-pressed="true">SFX ON</button>
+    <div id="stepper" hidden><span>TUJUAN</span><span>MATERI</span><span>LATIHAN</span><span>REFLEKSI</span></div>
+  </header>
+
+  <main>
+  <section id="s-title" class="screen">
+    <div class="frame"><canvas id="cTitle" width="192" height="120" aria-label="Menara Polinom di malam hari"></canvas></div>
+    <h1 style="margin-top:28px">MENARA<br>POLINOM</h1>
+    <p class="tagline">Panjat 6 lantai dan kalahkan penjaga dengan ilmu suku banyak.</p>
+    <div class="field"><label for="nama">NAMA PETUALANG</label><input id="nama" type="text" maxlength="14" value="Aksa" autocomplete="off"></div>
+    <div class="row"><button id="bStart" class="btn">MULAI PETUALANGAN</button></div>
+  </section>
+
+  <section id="s-prolog" class="screen" hidden>
+    <div class="frame"><canvas id="cProlog" width="192" height="120" aria-label="Menara Polinom dengan kristal merah"></canvas></div>
+    <div id="dlg" class="dlg" role="button" tabindex="0" aria-label="Lanjutkan dialog"><div class="who" id="dWho"></div><div id="dText"></div></div>
+  </section>
+
+  <section id="s-tujuan" class="screen" hidden>
+    <h2>TUJUAN PEMBELAJARAN</h2>
+    <div class="panel">
+      <p>Setelah menyelesaikan menara ini, kamu mampu:</p>
+      <ul class="goals" id="goalList"></ul>
+      <div class="flow"><span>1 TUJUAN</span><span>2 MATERI</span><span>3 LATIHAN</span><span>4 REFLEKSI</span></div>
+      <p><b>Cara bermain.</b> Tiap lantai punya gulungan materi dan soal pilihan ganda A sampai E. Jawaban benar menyerang penjaga. Jawaban salah mengurangi 1 dari 3 hati. Sisa hati menjadi bintang lantai itu (maksimal 18 bintang).</p>
+      <div class="row"><button id="bToMap" class="btn">MASUK MENARA</button></div>
+    </div>
+  </section>
+
+  <section id="s-map" class="screen" hidden>
+    <div class="frame"><canvas id="cMap" width="192" height="120" aria-label="Menara dengan jendela yang menyala sesuai lantai yang selesai"></canvas></div>
+    <div class="maphead"><div class="sc">BINTANG <span id="mapStars"></span></div><button id="bGoals" class="btn alt sm">TUJUAN</button></div>
+    <div id="floors"></div>
+  </section>
+
+  <section id="s-materi" class="screen" hidden>
+    <h2 id="mTitle"></h2>
+    <div class="goalbox"><b>TUJUAN LANTAI INI</b><span id="mGoal"></span></div>
+    <div class="panel">
+      <h3 id="pTitle"></h3>
+      <div id="pBody"></div>
+      <div class="dots" id="pDots"></div>
+    </div>
+    <div class="row"><button id="mPrev" class="btn alt">&lt; KEMBALI</button><button id="mNext" class="btn">LANJUT &gt;</button></div>
+  </section>
+
+  <section id="s-battle" class="screen" hidden>
+    <div class="hud">
+      <div><div class="lab" id="bFloor"></div><div id="hHearts" aria-label="Hati"></div></div>
+      <div><div class="lab" id="bEnemy"></div><div id="eHP" aria-label="Nyawa penjaga"></div></div>
+    </div>
+    <div class="frame"><canvas id="cBattle" width="192" height="108" aria-label="Arena pertarungan pixel"></canvas></div>
+    <div class="panel" id="qPanel" style="margin-top:22px">
+      <div class="qn" id="qNum"></div>
+      <p class="q" id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="fb" id="fb" hidden></div>
+      <div class="row"><button id="bNext" class="btn" hidden>LANJUT</button></div>
+    </div>
+    <div class="panel result" id="rPanel" hidden></div>
+  </section>
+
+  <section id="s-refleksi" class="screen" hidden>
+    <h2>REFLEKSI</h2>
+    <div class="panel">
+      <p>Kristal ada di depanmu. Sebelum menyentuhnya, nilai dirimu dulu. Pilih tingkat pemahamanmu untuk tiap tujuan.</p>
+      <div id="rfRows"></div>
+      <div id="rfSaran"></div>
+    </div>
+    <div class="panel">
+      <div class="rq"><label for="rf1">Bagian materi mana yang paling sulit bagimu, dan mengapa?</label><textarea id="rf1"></textarea></div>
+      <div class="rq"><label for="rf2">Cara apa yang paling membantumu menjawab soal? Contoh: Horner, substitusi, mencoret pilihan.</label><textarea id="rf2"></textarea></div>
+      <div class="rq"><label for="rf3">Apa rencanamu untuk memperdalam suku banyak setelah ini?</label><textarea id="rf3"></textarea></div>
+      <textarea id="copyOut" readonly hidden aria-label="Ringkasan refleksi"></textarea>
+      <div class="row"><button id="bCopy" class="btn alt">SALIN RINGKASAN</button><button id="bCrystal" class="btn" disabled>SENTUH KRISTAL</button></div>
+      <p id="rfHint" style="text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0">Pilih tingkat pemahaman untuk semua lantai agar kristal bisa disentuh.</p>
+    </div>
+  </section>
+
+  <section id="s-ending" class="screen" hidden>
+    <div class="frame"><canvas id="cEnd" width="192" height="120" aria-label="Menara setelah kristal disentuh"></canvas></div>
+    <div id="eDlg" class="dlg" role="button" tabindex="0" aria-label="Lanjutkan dialog"><div class="who" id="eWho"></div><div id="eText"></div></div>
+    <div class="panel" id="ePanel" hidden></div>
+  </section>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,e){return (e||document).querySelector(s)};
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var sleep=function(ms){return new Promise(function(r){setTimeout(r,RM?Math.min(ms,12):ms)})};
+
+/* ---------- text helpers ---------- */
+function fmt(s){
+  return String(s)
+    .replace(/\^\(([^)]+)\)/g,'<sup>$1</sup>')
+    .replace(/\^(-?[0-9]+|[a-z])/g,'<sup>$1</sup>')
+    .replace(/_\(([^)]+)\)/g,'<sub>$1</sub>')
+    .replace(/_([0-9]+|[a-z])/g,'<sub>$1</sub>');
+}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- sound ---------- */
+var AC=null,sfx=true;
+function beep(f,d,type,v,slide){
+  if(!sfx)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;d=d||.08;
+    o.type=type||'square';o.frequency.setValueAtTime(f,n);
+    if(slide)o.frequency.linearRampToValueAtTime(Math.max(40,f+slide),n+d);
+    g.gain.setValueAtTime(v||.035,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+    o.connect(g);g.connect(AC.destination);o.start();o.stop(n+d);
+  }catch(e){}
+}
+
+/* ---------- sprites ---------- */
+function mk(p,r,x){var o={p:p,r:r.map(function(s){return s.padEnd(12,'.').slice(0,12)})};for(var k in (x||{}))o[k]=x[k];return o}
+var SPR={
+hero:mk({c:'#4c6ef5',s:'#f4c9a1',k:'#1a1630',t:'#e8590c',b:'#ffd43b',p:'#364fc7',o:'#5c3b1e',w:'#8a5a2b',g:'#66d9e8'},[
+"....cc.....g","...cccc....w","..cccccc...w",".cccccccc..w","..ssssss...w","..skssks...w","..ssssss...w",
+"..tttttt..sw",".tttttttttsw",".tbbbbbbtt.w",".tttttttt..w","..tttttt...w","..pp..pp...w","..oo..oo...w"]),
+slime:mk({g:'#51cf66',H:'#b2f2bb',w:'#ffffff',k:'#1a1630',m:'#1a1630',d:'#2b8a3e'},[
+"....gggg....","...gHgggggg.",".gggggggggg.",".ggwkggwkgg.",".ggkkggkkgg.",".gggggggggg.",".gggmmmmgggg","gggggggggggg","ddggggggggdd",".dddddddddd."]),
+bat:mk({u:'#9775fa',v:'#7048e8',r:'#ff6b6b',f:'#ffffff'},[
+"..u......u..","..uuuuuuuu..","v.uuruuruu.v","vv.uuuuuu.vv","vvv.uffu.vvv","vvvv.uu.vvvv",".vvv.uu.vvv.","..v..uu..v.."],{lift:14}),
+skel:mk({w:'#f1ecff',k:'#1a1630'},[
+"...wwwwww...","..wwwwwwww..","..wkkwwkkw..","..wwwkkwww...","...wwwwww...","....wkwkw...","..wwwwwwww..","..wkkwwkkw..","..wwwwwwww..","..wkkwwkkw..","...ww..ww...","...ww..ww..."]),
+golem:mk({s:'#868e96',d:'#495057',y:'#ffd43b'},[
+"...ssssss...","..ssssssss..","..ssyssyss..","..ssssssss..","ssssssssssss","sssdssssdsss","sss.ssss.sss","sss.sdss.sss","ss..ssss..ss","..ssss.ssss.","..ssss.ssss."]),
+ghost:mk({h:'#e7f5ff',k:'#1a1630'},[
+"...hhhhhh...","..hhhhhhhh..","..hkkhhkkh..","..hkkhhkkh..","..hhhhhhhh..","..hhhkkhhh..","..hhhhhhhh..","..hhhhhhhh..","..hhhhhhhh..",".hhh.hh.hhh.",".h...hh...h."],{lift:6,alpha:.88}),
+wiz:mk({p:'#7048e8',y:'#ffd43b',f:'#f4c9a1',R:'#ff3b55',b:'#dee2e6'},[
+".....pp.....","....pppp....","...pppppp...","..pppppppp..",".pppppppppp.",".yyyyyyyyyy.","...ffffff...","...fRffRf...","...ffffff...","...bbbbbb...",".ppppbbpppp.","pppppppppppp","pppyypppyppp","pppppppppppp"],{aura:true})
+};
+function spr(c,S,x,y,s,tint){
+  x=Math.round(x);y=Math.round(y);
+  for(var r=0;r<S.r.length;r++){var row=S.r[r];for(var q=0;q<12;q++){var ch=row[q];if(!ch||ch==='.')continue;c.fillStyle=tint||S.p[ch]||'#f0f';c.fillRect(x+q*s,y+r*s,s,s)}}
+}
+function disc(c,cx,cy,r,col){c.fillStyle=col;for(var dy=-r;dy<=r;dy++){var w=Math.floor(Math.sqrt(r*r-dy*dy));c.fillRect(cx-w,cy+dy,w*2+1,1)}}
+function bricks(c,x,y,w,h,col,bh,bw){c.fillStyle=col;for(var yy=y;yy<y+h;yy+=bh){c.fillRect(x,yy,w,1);var off=(((yy-y)/bh)%2)?0:bw/2;for(var xx=x+off;xx<x+w;xx+=bw)c.fillRect(xx,yy,1,bh)}}
+
+/* pixel icons as svg */
+function bitmapSVG(rows,on,off,cls){
+  var w=rows[0].length,h=rows.length,s='<svg viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges" aria-hidden="true">';
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(rows[y][x]==='X')s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+on+'"/>';
+  return s+'</svg>';
+}
+var HEART=[".XX.XX.","XXXXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."];
+var STAR=["...X...","...X...","XXXXXXX",".XXXXX.","..XXX..",".XX.XX.",".X...X."];
+function heart(on){return bitmapSVG(HEART,on?'#ff5d6c':'#4a2a44')}
+function star(on){return bitmapSVG(STAR,on?'#ffcf4a':'#3d3585')}
+function stars(n,max){max=max||3;var s='';for(var i=0;i<max;i++)s+=star(i<n);return s}
+
+/* ---------- content ---------- */
+var FLOORS=[
+{name:'Gerbang Bentuk',enemy:'Slime Konstan',sprite:'slime',wall:'#2b2766',mortar:'#1d1a47',ban:'#c2255c',
+ goal:'Menjelaskan pengertian, unsur-unsur (derajat, koefisien, suku tetap), dan jenis suku banyak berdasarkan derajatnya.',
+ recall:'Pangkat variabel suku banyak harus bilangan cacah, dan derajat adalah pangkat tertinggi.',
+ after:'Slime Konstan meleleh menjadi genangan. Tangga menuju lantai 2 terbuka.',
+ pages:[
+ {t:'Bentuk umum suku banyak',h:'<p>Suku banyak (polinom) dalam variabel x berbentuk:</p><div class="rule">f(x) = a_n x^n + a_(n-1) x^(n-1) + ... + a_2 x^2 + a_1 x + a_0</div><ul><li><b>n</b> bilangan cacah (0, 1, 2, ...) dan <b>a_n ≠ 0</b>.</li><li><b>Derajat</b> = pangkat tertinggi, yaitu n.</li><li><b>Koefisien</b> = a_n, a_(n-1), ..., a_1 (angka di depan variabel).</li><li><b>Suku tetap</b> (konstanta) = a_0.</li></ul><p class="warn">Bukan suku banyak jika ada pangkat negatif atau pecahan, atau variabel di penyebut atau di dalam akar. Contoh: 3/x, √x, x^(-2).</p><div class="ex"><b>Contoh</b> f(x) = 4x^5 − 3x^3 + x − 7<br>Derajat 5, koefisien x^5 = 4, koefisien x^4 = 0, koefisien x^3 = −3, suku tetap −7.</div>'},
+ {t:'Jenis menurut derajat',h:'<p>Suku banyak diberi nama menurut derajatnya:</p><div class="tblwrap"><table class="tbl"><tr><th>Derajat</th><th>Jenis</th><th>Contoh</th></tr><tr><td>0</td><td>Konstan</td><td>f(x) = 7</td></tr><tr><td>1</td><td>Linear</td><td>2x + 1</td></tr><tr><td>2</td><td>Kuadrat</td><td>x^2 − 3x + 2</td></tr><tr><td>3</td><td>Kubik</td><td>x^3 − 4x</td></tr><tr><td>4</td><td>Kuartik</td><td>x^4 + x^2 − 1</td></tr><tr><td>5</td><td>Kuintik</td><td>x^5 − 2x^3 + x</td></tr></table></div><p>Suku banyak nol, f(x) = 0, tidak punya derajat yang terdefinisi.</p><div class="tip">Derajat hasil kali = jumlah derajat tiap faktor. Contoh: (x + 1)(x^2 − 2) berderajat 1 + 2 = 3.</div>'}],
+ q:[
+ {p:'Manakah yang merupakan suku banyak?',o:['4x^4 − x^2 + 7','2x^3 − 5/x + 1','x^(1/2) + 3x','3x^(-2) + x','√x + x^2'],e:'Suku banyak hanya memuat pangkat variabel berupa bilangan cacah. 5/x sama dengan 5x^(-1), x^(1/2) dan √x berpangkat pecahan, dan x^(-2) berpangkat negatif. Hanya 4x^4 − x^2 + 7 yang memenuhi.'},
+ {p:'Pada f(x) = 5x^4 − 3x^3 + 2x − 9, koefisien x^2 dan suku tetapnya berturut-turut adalah ...',o:['0 dan −9','2 dan −9','0 dan 9','−3 dan 2','5 dan −9'],e:'Suku x^2 tidak muncul, jadi koefisiennya 0. Suku tetap adalah suku tanpa variabel, yaitu −9.'},
+ {p:'Suku banyak g(x) = (x − 1)(x + 2)(x^2 + 3) termasuk jenis dan berderajat ...',o:['kuartik, derajat 4','kubik, derajat 3','kuadrat, derajat 2','kuintik, derajat 5','linear, derajat 1'],e:'Derajat hasil kali sama dengan jumlah derajat faktor: 1 + 1 + 2 = 4. Jika diuraikan, g(x) = x^4 + x^3 + x^2 + 3x − 6, jadi berderajat 4 (kuartik).'}]},
+
+{name:'Lorong Nilai',enemy:'Kelelawar Substitusi',sprite:'bat',wall:'#23305f',mortar:'#18223f',ban:'#1c7ed6',
+ goal:'Menentukan nilai suku banyak dengan cara substitusi dan skema Horner.',
+ recall:'f(k) bisa dihitung dengan substitusi atau Horner. Angka terakhir pada Horner adalah f(k).',
+ after:'Kelelawar Substitusi jatuh dan lenyap menjadi debu. Pintu lantai 3 berderit terbuka.',
+ pages:[
+ {t:'Substitusi',h:'<p>Nilai suku banyak f(x) untuk x = k adalah f(k). Ganti setiap x dengan k, lalu hitung.</p><div class="ex"><b>Contoh</b> f(x) = 2x^3 − 5x^2 + x + 4, hitung f(2).<br>f(2) = 2(8) − 5(4) + 2 + 4 = 16 − 20 + 2 + 4 = <b>2</b></div><div class="tip">Hati-hati dengan tanda saat k negatif: (−1)^2 = 1, tetapi (−1)^3 = −1.</div>'},
+ {t:'Skema Horner',h:'<p>Skema Horner membuat perhitungan f(k) lebih cepat dan rapi.</p><ol><li>Tulis semua koefisien dari pangkat tertinggi. Suku yang hilang ditulis 0.</li><li>Bawa turun koefisien pertama.</li><li>Kalikan dengan k, tulis di bawah koefisien berikutnya, lalu jumlahkan.</li><li>Ulangi sampai akhir. Angka paling kanan adalah f(k).</li></ol><div class="tblwrap"><table class="tbl"><tr><td>k = 2</td><td>2</td><td>−5</td><td>1</td><td>4</td></tr><tr><td></td><td></td><td>4</td><td>−2</td><td>−2</td></tr><tr><th>hasil</th><td>2</td><td>−1</td><td>−1</td><td><b>2</b></td></tr></table></div><p>Jadi f(2) = 2, sama dengan hasil substitusi.</p>'}],
+ q:[
+ {p:'Jika f(x) = x^3 − 4x^2 + 3x − 5, nilai f(3) adalah ...',o:['−5','−14','0','5','13'],e:'f(3) = 27 − 36 + 9 − 5 = −5.'},
+ {p:'Nilai suku banyak f(x) = 2x^4 − x^3 + 3x − 6 untuk x = −1 adalah ...',o:['−6','−10','−2','2','10'],e:'f(−1) = 2(1) − (−1) + 3(−1) − 6 = 2 + 1 − 3 − 6 = −6.'},
+ {p:'Baris hasil skema Horner untuk f(x) = x^3 + 2x^2 − 5x + 1 dengan k = 2 adalah ...',o:['1, 4, 3, 7','1, 4, 3, 5','1, 2, −1, −1','1, 0, −5, −9','1, 4, 13, 27'],e:'Bawa turun 1. Lalu 2 + (1 × 2) = 4; −5 + (4 × 2) = 3; 1 + (3 × 2) = 7. Angka terakhir 7 adalah f(2) = 8 + 8 − 10 + 1 = 7.'}]},
+
+{name:'Aula Operasi',enemy:'Kerangka Operasi',sprite:'skel',wall:'#3a2a63',mortar:'#281c46',ban:'#f08c00',
+ goal:'Menentukan hasil penjumlahan, pengurangan, dan perkalian suku banyak, serta menyelesaikan kesamaan suku banyak.',
+ recall:'Derajat hasil kali = jumlah derajat. Pada kesamaan, koefisien suku sejenis harus sama.',
+ after:'Kerangka Operasi runtuh menjadi tulang-tulang yang tersusun rapi. Sebuah tangga spiral muncul.',
+ pages:[
+ {t:'Penjumlahan, pengurangan, perkalian',h:'<p>Operasi dilakukan pada suku-suku yang sejenis (variabel dan pangkat sama).</p><div class="ex"><b>Contoh</b> f(x) = x^2 + 3x − 1 dan g(x) = 2x^2 − x + 4<br>f(x) + g(x) = 3x^2 + 2x + 3<br>f(x) − g(x) = −x^2 + 4x − 5<br>(x + 2)(x^2 − x + 3) = x^3 + x^2 + x + 6</div><div class="rule">Jika f berderajat m dan g berderajat n:<br>derajat f ± g ≤ maks(m, n)<br>derajat f · g = m + n</div>'},
+ {t:'Kesamaan suku banyak',h:'<p>Dua suku banyak <b>sama</b> (identik, ditulis ≡) jika derajatnya sama dan koefisien suku-suku sejenisnya sama.</p><div class="ex"><b>Contoh 1</b> ax^2 + bx + c ≡ 2x^2 − 3x + 5<br>maka a = 2, b = −3, c = 5.</div><div class="ex"><b>Contoh 2</b> x^2 + px + q ≡ (x − 1)(x + 4)<br>Ruas kanan = x^2 + 3x − 4, maka p = 3 dan q = −4.</div><div class="tip">Cara lain: substitusi nilai x tertentu, misalnya x = 0, x = 1, atau x = −1, lalu selesaikan sistem persamaannya.</div>'}],
+ q:[
+ {p:'Diketahui f(x) = 3x^3 − 2x + 5 dan g(x) = x^3 + 4x^2 − 7. Hasil f(x) + g(x) adalah ...',o:['4x^3 + 4x^2 − 2x − 2','2x^3 − 4x^2 − 2x + 12','4x^3 + 4x^2 − 2x + 12','4x^3 − 4x^2 − 2x − 2','4x^6 + 4x^2 − 2x − 2'],e:'Jumlahkan koefisien suku sejenis. x^3: 3 + 1 = 4. x^2: 0 + 4 = 4. x: −2 + 0 = −2. Konstanta: 5 + (−7) = −2.'},
+ {p:'Jika f(x) berderajat 4 dan g(x) berderajat 3, maka [f(x)]^2 · g(x) berderajat ...',o:['11','7','9','14','24'],e:'Derajat [f(x)]^2 adalah 2 × 4 = 8. Derajat hasil kali = 8 + 3 = 11.'},
+ {p:'Jika x^3 + ax^2 + 2x + b = (x + 1)(x^2 + 3x + c) berlaku untuk semua x, nilai a + b + c adalah ...',o:['2','−2','0','4','6'],e:'Uraikan ruas kanan: (x + 1)(x^2 + 3x + c) = x^3 + 4x^2 + (c + 3)x + c. Samakan koefisien: a = 4. Dari 2 = c + 3 diperoleh c = −1. Lalu b = c = −1. Jadi a + b + c = 4 − 1 − 1 = 2.'}]},
+
+{name:'Ruang Pembagian',enemy:'Golem Pembagi',sprite:'golem',wall:'#4a2c4f',mortar:'#331d36',ban:'#e8590c',
+ goal:'Menentukan hasil bagi dan sisa pembagian suku banyak dengan pembagian bersusun atau skema Horner.',
+ recall:'Derajat sisa selalu kurang dari derajat pembagi. Untuk pembagi (x − k), pakai Horner dengan k.',
+ after:'Golem Pembagi retak dan terbagi habis menjadi kerikil. Jalan menuju lantai 5 terbuka.',
+ pages:[
+ {t:'Pembagian suku banyak',h:'<p>Jika suku banyak f(x) dibagi P(x), maka:</p><div class="rule">f(x) = P(x) · H(x) + S(x)</div><ul><li>P(x) pembagi, H(x) hasil bagi, S(x) sisa.</li><li>Derajat S(x) &lt; derajat P(x).</li><li>Jika S(x) = 0, maka f(x) habis dibagi P(x).</li></ul><div class="ex"><b>Contoh</b> (x^3 + 2x^2 − 5x + 1) : (x − 2)<br>Hasil bagi x^2 + 4x + 3, sisa 7.<br>Cek: (x − 2)(x^2 + 4x + 3) + 7 = x^3 + 2x^2 − 5x + 1</div>'},
+ {t:'Pembagian dengan Horner',h:'<p>Untuk pembagi (x − k), pakai skema Horner. Angka terakhir adalah sisa. Angka-angka lainnya adalah koefisien hasil bagi, yang derajatnya turun satu.</p><div class="tblwrap"><table class="tbl"><tr><td>k = 2</td><td>1</td><td>2</td><td>−5</td><td>1</td></tr><tr><td></td><td></td><td>2</td><td>8</td><td>6</td></tr><tr><th>hasil</th><td>1</td><td>4</td><td>3</td><td><b>7</b></td></tr></table></div><p>Hasil bagi x^2 + 4x + 3 dan sisa 7.</p><ul><li>Pembagi x + 3 berarti k = −3.</li><li>Pembagi (ax + b): lakukan Horner dengan k = −b/a. Hasil baginya dibagi a, sedangkan sisanya tetap.</li></ul>'}],
+ q:[
+ {p:'Hasil bagi dan sisa pembagian f(x) = 2x^3 − 3x^2 + x + 5 oleh (x − 1) adalah ...',o:['hasil bagi 2x^2 − x, sisa 5','hasil bagi 2x^2 − x + 1, sisa 4','hasil bagi 2x^2 − 5x + 6, sisa 11','hasil bagi 2x^2 + x + 2, sisa 7','hasil bagi 2x^2 − x, sisa −5'],e:'Horner dengan k = 1 dan koefisien 2, −3, 1, 5: 2; −3 + 2 = −1; 1 + (−1) = 0; 5 + 0 = 5. Hasil bagi 2x^2 − x + 0 = 2x^2 − x dan sisa 5.'},
+ {p:'Suku banyak f(x) dibagi oleh x^2 − 3x + 2. Sisa pembagian itu paling tinggi berderajat ...',o:['1','0','2','3','4'],e:'Derajat sisa selalu kurang dari derajat pembagi. Pembagi berderajat 2, jadi sisa paling tinggi berderajat 1 (berbentuk px + q).'},
+ {p:'Pembagian f(x) = x^4 − 3x^2 + 2x − 1 oleh (x + 2) memberikan ...',o:['hasil bagi x^3 − 2x^2 + x, sisa −1','hasil bagi x^3 + 2x^2 + x, sisa −1','hasil bagi x^3 − 2x^2 + x, sisa 1','hasil bagi x^3 − 2x^2 + x − 1, sisa 0','hasil bagi x^3 + 2x^2 + x + 2, sisa −5'],e:'Pembagi x + 2 berarti k = −2. Koefisien: 1, 0, −3, 2, −1. Horner: 1; 0 + (−2) = −2; −3 + 4 = 1; 2 + (−2) = 0; −1 + 0 = −1. Hasil bagi x^3 − 2x^2 + x dan sisa −1. Cek: f(−2) = 16 − 12 − 4 − 1 = −1.'}]},
+
+{name:'Aula Teorema',enemy:'Hantu Sisa',sprite:'ghost',wall:'#1f4a55',mortar:'#15333b',ban:'#2f9e44',
+ goal:'Menerapkan teorema sisa dan teorema faktor untuk menentukan sisa pembagian dan faktor suku banyak.',
+ recall:'Sisa pembagian oleh (x − k) adalah f(k). Jika f(k) = 0, maka (x − k) adalah faktor.',
+ after:'Hantu Sisa menghilang tanpa sisa. Udara di lantai 6 terasa panas oleh sihir.',
+ pages:[
+ {t:'Teorema sisa',h:'<div class="rule">f(x) dibagi (x − k) bersisa f(k)<br>f(x) dibagi (ax + b) bersisa f(−b/a)</div><div class="ex"><b>Contoh</b> f(x) = x^3 − 2x + 5 dibagi (x − 2).<br>Sisa = f(2) = 8 − 4 + 5 = 9.</div><p>Jika pembagi berderajat 2 dan bisa difaktorkan, misalnya (x − a)(x − b), sisanya px + q. Cari p dan q dari f(a) = pa + q dan f(b) = pb + q.</p>'},
+ {t:'Teorema faktor',h:'<div class="rule">(x − k) faktor dari f(x) ⇔ f(k) = 0</div><div class="ex"><b>Contoh</b> f(x) = x^3 − 3x^2 + 4<br>f(2) = 8 − 12 + 4 = 0, maka (x − 2) faktor.<br>f(−1) = −1 − 3 + 4 = 0, maka (x + 1) faktor.</div><p>Setelah ketemu satu faktor, bagi dengan Horner untuk mendapatkan faktor lainnya. Di sini f(x) = (x + 1)(x − 2)^2.</p>'}],
+ q:[
+ {p:'Sisa pembagian f(x) = 2x^3 − x^2 + 3x − 4 oleh (2x − 1) adalah ...',o:['−5/2','−2','5/2','2','−4'],e:'Pembagi 2x − 1 = 0 memberi x = 1/2. Sisa = f(1/2) = 2(1/8) − 1/4 + 3/2 − 4 = 1/4 − 1/4 + 3/2 − 4 = −5/2.'},
+ {p:'Jika (x − 2) adalah faktor dari f(x) = x^3 − 3x^2 + px + 2, nilai p adalah ...',o:['1','−1','0','2','3'],e:'Teorema faktor: f(2) = 0. Karena f(2) = 8 − 12 + 2p + 2 = 2p − 2, maka 2p − 2 = 0 dan p = 1.'},
+ {p:'Suku banyak f(x) jika dibagi (x − 1) bersisa 5 dan jika dibagi (x + 2) bersisa −4. Sisa pembagian f(x) oleh x^2 + x − 2 adalah ...',o:['3x + 2','2x + 3','3x − 2','x + 4','−3x + 8'],e:'x^2 + x − 2 = (x − 1)(x + 2), sehingga sisanya px + q. Dari f(1) = 5 diperoleh p + q = 5. Dari f(−2) = −4 diperoleh −2p + q = −4. Kurangkan: 3p = 9, jadi p = 3 dan q = 2. Sisanya 3x + 2.'}]},
+
+{name:'Puncak Akar',enemy:'Penyihir Nol',sprite:'wiz',wall:'#4a2a6e',mortar:'#321a4c',ban:'#9c36b5',
+ goal:'Menentukan akar-akar suku banyak dan menggunakan hubungan akar dengan koefisien.',
+ recall:'Calon akar rasional berbentuk p/q. Jumlah dan hasil kali akar dibaca dari koefisien (rumus Vieta).',
+ after:'Penyihir Nol terjatuh dan tongkatnya patah. Kristal Persamaan berdenyut di depanmu.',
+ pages:[
+ {t:'Akar dan faktorisasi',h:'<p>Bilangan k adalah <b>akar</b> persamaan f(x) = 0 jika f(k) = 0, artinya (x − k) faktor f(x).</p><div class="rule">Calon akar rasional: p/q<br>p pembagi a_0 (suku tetap), q pembagi a_n (koefisien pangkat tertinggi)</div><div class="ex"><b>Contoh</b> x^3 − 2x^2 − 5x + 6 = 0<br>Calon akar: ±1, ±2, ±3, ±6.<br>f(1) = 0, maka Horner dengan k = 1 memberi x^2 − x − 6 = (x − 3)(x + 2).<br>Akar-akarnya: 1, 3, dan −2.</div>'},
+ {t:'Hubungan akar dan koefisien',h:'<p>Rumus Vieta untuk persamaan suku banyak:</p><div class="tblwrap"><table class="tbl"><tr><th>Bentuk</th><th>Jumlah akar</th><th>Hasil kali akar</th></tr><tr><td>ax^2 + bx + c = 0</td><td>−b/a</td><td>c/a</td></tr><tr><td>ax^3 + bx^2 + cx + d = 0</td><td>−b/a</td><td>−d/a</td></tr><tr><td>ax^4 + bx^3 + cx^2 + dx + e = 0</td><td>−b/a</td><td>e/a</td></tr></table></div><p>Untuk kubik, jumlah hasil kali dua akar sekaligus = c/a.</p><div class="ex"><b>Contoh</b> 2x^3 + 4x^2 − 6x + 8 = 0<br>Jumlah akar = −4/2 = −2<br>Jumlah kali dua-dua = −6/2 = −3<br>Hasil kali akar = −8/2 = −4</div>'}],
+ q:[
+ {p:'Himpunan penyelesaian x^3 − 6x^2 + 11x − 6 = 0 adalah ...',o:['{1, 2, 3}','{−1, −2, −3}','{1, −2, 3}','{1, 2, −3}','{−1, 2, 3}'],e:'Calon akar adalah pembagi 6. Karena f(1) = 0, (x − 1) adalah faktor. Horner dengan k = 1 memberi x^2 − 5x + 6 = (x − 2)(x − 3). Akarnya 1, 2, dan 3.'},
+ {p:'Jika x_1, x_2, dan x_3 adalah akar-akar 2x^3 + 4x^2 − 6x + 8 = 0, nilai x_1 + x_2 + x_3 dan x_1 · x_2 · x_3 berturut-turut adalah ...',o:['−2 dan −4','2 dan 4','−2 dan 4','2 dan −4','−4 dan −2'],e:'Untuk ax^3 + bx^2 + cx + d = 0, jumlah akar = −b/a = −4/2 = −2 dan hasil kali akar = −d/a = −8/2 = −4.'},
+ {p:'Salah satu akar x^3 − 2x^2 − 5x + 6 = 0 adalah 1. Akar-akar yang lain adalah ...',o:['3 dan −2','−3 dan 2','3 dan 2','−3 dan −2','6 dan −1'],e:'Horner dengan k = 1 dan koefisien 1, −2, −5, 6: 1; −1; −6; 0. Sisa 0 dan hasil bagi x^2 − x − 6 = (x − 3)(x + 2). Akar lainnya 3 dan −2.'},
+ {p:'Suku banyak x^3 + ax^2 − 4x + 4 habis dibagi (x − 2). Jumlah ketiga akar persamaan x^3 + ax^2 − 4x + 4 = 0 adalah ...',o:['1','−1','0','2','3'],e:'Habis dibagi (x − 2) berarti f(2) = 0: 8 + 4a − 8 + 4 = 0, jadi a = −1. Jumlah akar = −(koefisien x^2) : (koefisien x^3) = −(−1)/1 = 1. Akarnya memang 1, 2, dan −2.'}]}
+];
+
+var PROLOG=[
+{w:'Narator',t:'Di Kerajaan Aljabara, Kristal Persamaan bersinar dari puncak Menara Polinom. Cahayanya membuat setiap persamaan punya jawaban.'},
+{w:'Narator',t:'Malam ini langit gelap. Penyihir Nol menyusup, mengurung Kristal di lantai teratas, lalu menempatkan penjaga di setiap lantai.'},
+{w:'Guru Horner',t:'{nama}, kamu murid terakhirku. Aku sudah terlalu tua untuk memanjat 6 lantai. Hanya ilmu suku banyak yang bisa mengalahkan para penjaga.'},
+{w:'Guru Horner',t:'Baca gulungan materi di tiap lantai lebih dulu. Lalu jawab soal untuk menyerang. Setiap jawaban salah membuatmu kehilangan 1 dari 3 hati.'},
+{w:'Penyihir Nol',t:'Hahaha! Semua koefisien akan kujadikan NOL. Coba saja naik, anak kecil!'}
+];
+var RATES=['Belum paham','Cukup paham','Paham'];
+var ENDINGS={
+gold:{title:'ENDING EMAS',sub:'Penjaga Menara',mode:'dawn',crys:'bright',lines:[
+ {w:'Narator',t:'Jawaban terakhirmu menghantam Penyihir Nol. Tongkatnya jatuh, dan semua angka nol di dinding menara berubah menjadi cahaya.'},
+ {w:'Penyihir Nol',t:'Aku hanya ingin diakui. Tanpa aku tidak ada akar, tidak ada faktor, tidak ada f(k) = 0. Tak ada yang pernah berterima kasih pada nol.'},
+ {w:'{nama}',t:'Terima kasih, Nol. Kamu benar. Setiap akar lahir dari f(k) = 0, dan itu yang membuat persamaan bisa dipecahkan.'},
+ {w:'Narator',t:'Kristal Persamaan menyala sempurna. Aljabara terang kembali, dan {nama} diangkat menjadi Penjaga Menara Polinom yang baru.'}]},
+silver:{title:'ENDING PERAK',sub:'Pahlawan Aljabara',mode:'dusk',crys:'dim',lines:[
+ {w:'Narator',t:'Penyihir Nol menghilang di antara bayangan. Kristal Persamaan menyala, tetapi sinarnya masih berkedip di beberapa lantai.'},
+ {w:'Guru Horner',t:'Kamu sudah membawa cahaya pulang, {nama}. Beberapa lantai masih rapuh. Ulangi lantai yang bintangnya sedikit supaya sinar kristal stabil.'},
+ {w:'Narator',t:'Aljabara menyambutmu sebagai Pahlawan. Perjalananmu belum selesai, dan menara menunggu kamu kembali.'}]},
+bronze:{title:'ENDING PERUNGGU',sub:'Murid yang Gigih',mode:'dusk',crys:'dim',lines:[
+ {w:'Narator',t:'Kamu berhasil mencapai Kristal, tetapi tubuhmu penuh luka. Cahayanya menyala sebentar lalu meredup.'},
+ {w:'Guru Horner',t:'Tidak apa-apa, {nama}. Naik sampai puncak itu sudah berani. Baca gulungan sekali lagi dengan tenang, lalu coba lagi lantai yang paling sulit.'},
+ {w:'Narator',t:'Kristal berkedip pelan, seperti menunggu kamu kembali. Menara Polinom siap kamu taklukkan lagi dengan latihan.'}]}
+};
+
+/* ---------- state ---------- */
+var player='Aksa',cur='title';
+var G=newGame();
+function newGame(){return{cleared:0,best:[0,0,0,0,0,0],read:[false,false,false,false,false,false],rate:[-1,-1,-1,-1,-1,-1]}}
+function total(){return G.best.reduce(function(a,b){return a+b},0)}
+var M={f:0,p:0};
+var B={f:0,qi:0,hearts:3,enHP:0,order:[],lock:false,active:false,hero:{dx:0,down:false,flashUntil:0},en:{dx:0,alpha:1,flashUntil:0},parts:[],bolt:null,lost:false};
+
+/* ---------- navigation ---------- */
+var PH={tujuan:0,materi:1,battle:2,refleksi:3};
+function go(id){
+  cur=id;
+  document.querySelectorAll('.screen').forEach(function(s){s.hidden=s.id!=='s-'+id});
+  var st=$('#stepper');
+  if(id in PH){
+    st.hidden=false;
+    [].forEach.call(st.children,function(sp,i){sp.className=i===PH[id]?'on':(i<PH[id]?'done':'')});
+  }else st.hidden=true;
+  $('#bBack').hidden=!(id==='materi'||id==='battle'||id==='refleksi');
+  window.scrollTo(0,0);
+  if(id==='map')renderMap();
+}
+$('#bBack').onclick=function(){beep(300,.06);go('map')};
+$('#bSfx').onclick=function(){sfx=!sfx;this.textContent=sfx?'SFX ON':'SFX OFF';this.setAttribute('aria-pressed',String(sfx));beep(520,.06)};
+
+/* ---------- dialog ---------- */
+function Dialog(box,whoEl,textEl){
+  var d={lines:[],i:0,full:'',done:true,timer:null,cb:null};
+  function show(){
+    var L=d.lines[d.i];whoEl.textContent=L.w.replace('{nama}',player);
+    d.full=L.t.split('{nama}').join(player);textEl.textContent='';d.done=false;box.classList.remove('done');clearInterval(d.timer);
+    if(RM){textEl.textContent=d.full;d.done=true;box.classList.add('done');return}
+    var n=0;d.timer=setInterval(function(){n++;textEl.textContent=d.full.slice(0,n);if(n%3===0)beep(L.w==='Penyihir Nol'?110:420,.02,'square',.015);
+      if(n>=d.full.length){clearInterval(d.timer);d.done=true;box.classList.add('done')}},24);
+  }
+  function adv(){
+    if(!d.done){clearInterval(d.timer);textEl.textContent=d.full;d.done=true;box.classList.add('done');return}
+    d.i++;if(d.i>=d.lines.length){d.cb&&d.cb();return}
+    beep(380,.04);show();
+  }
+  box.addEventListener('click',adv);
+  box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();adv()}});
+  d.start=function(lines,cb){d.lines=lines;d.i=0;d.cb=cb;show();box.focus({preventScroll:true})};
+  return d;
+}
+var dP=Dialog($('#dlg'),$('#dWho'),$('#dText'));
+var dE=Dialog($('#eDlg'),$('#eWho'),$('#eText'));
+
+/* ---------- title / prolog / tujuan ---------- */
+$('#bStart').onclick=function(){
+  player=($('#nama').value||'').trim()||'Aksa';beep(520,.08);beep(780,.1);
+  go('prolog');dP.start(PROLOG,function(){renderGoals();go('tujuan')});
+};
+function renderGoals(){$('#goalList').innerHTML=FLOORS.map(function(F,i){return '<li><b>'+(i+1)+'</b><span>'+F.goal+'</span></li>'}).join('')}
+$('#bToMap').onclick=function(){beep(520,.08);go('map')};
+$('#bGoals').onclick=function(){renderGoals();go('tujuan')};
+
+/* ---------- map ---------- */
+function renderMap(){
+  $('#mapStars').innerHTML='<span style="display:inline-flex;gap:3px;vertical-align:middle" class="stars">'+star(true)+'</span> '+total()+' / 18';
+  $('#floors').innerHTML=FLOORS.map(function(F,i){return{F:F,i:i}}).reverse().map(function(o){
+    var F=o.F,i=o.i,done=i<G.cleared,open=i<=G.cleared,cls=done?'done':(i===G.cleared?'next':'locked');
+    var readFirst=!G.read[i];
+    var acts=open?'<div class="acts"><button class="btn sm'+(readFirst?'':' alt')+'" data-a="m" data-i="'+i+'">GULUNGAN</button><button class="btn sm'+(readFirst?' alt':'')+'" data-a="b" data-i="'+i+'">'+(done?'ULANGI':'BERTARUNG')+'</button></div>':'<div class="acts lk">Terkunci. Kalahkan penjaga lantai di bawahnya.</div>';
+    return '<div class="floor px '+cls+'"><div class="num">'+(i+1)+'</div><div><div class="fn">'+F.name.toUpperCase()+'</div><div class="fe">Penjaga: '+F.enemy+'</div></div><div class="stars">'+(done?stars(G.best[i]):'')+'</div>'+acts+'</div>';
+  }).join('');
+}
+$('#floors').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var i=+b.dataset.i;beep(480,.06);
+  if(b.dataset.a==='m')openMateri(i);else startBattle(i);
+});
+
+/* ---------- materi ---------- */
+function openMateri(i){M={f:i,p:0};renderMateri();go('materi')}
+function renderMateri(){
+  var F=FLOORS[M.f],P=F.pages[M.p];
+  $('#mTitle').textContent='LANTAI '+(M.f+1)+' - '+F.name.toUpperCase();
+  $('#mGoal').textContent=F.goal;
+  $('#pTitle').textContent=P.t;
+  $('#pBody').innerHTML=fmt(P.h);
+  $('#pDots').innerHTML=F.pages.map(function(_,i){return '<i class="'+(i===M.p?'on':'')+'"></i>'}).join('');
+  $('#mPrev').disabled=M.p===0;
+  var last=M.p===F.pages.length-1;
+  $('#mNext').textContent=last?'MULAI LATIHAN >':'LANJUT >';
+  if(last)G.read[M.f]=true;
+}
+$('#mPrev').onclick=function(){if(M.p>0){M.p--;beep(360,.05);renderMateri();window.scrollTo(0,0)}};
+$('#mNext').onclick=function(){
+  var F=FLOORS[M.f];beep(480,.06);
+  if(M.p<F.pages.length-1){M.p++;renderMateri();window.scrollTo(0,0)}else startBattle(M.f);
+};
+
+/* ---------- battle ---------- */
+function setHearts(n){$('#hHearts').innerHTML=[0,1,2].map(function(i){return heart(i<n)}).join('')}
+function setHP(n,max){$('#eHP').innerHTML=Array.from({length:max},function(_,i){return '<i class="'+(i<n?'on':'')+'"></i>'}).join('')}
+function startBattle(fi){
+  var F=FLOORS[fi];
+  B.f=fi;B.qi=0;B.hearts=3;B.enHP=F.q.length;B.lock=false;B.active=false;B.lost=false;
+  B.hero={dx:0,down:false,flashUntil:0};B.en={dx:0,alpha:1,flashUntil:0};B.parts=[];B.bolt=null;
+  $('#bFloor').textContent='LANTAI '+(fi+1)+' - HATI';
+  $('#bEnemy').textContent=F.enemy.toUpperCase();
+  setHearts(3);setHP(B.enHP,F.q.length);
+  $('#rPanel').hidden=true;$('#qPanel').hidden=false;
+  go('battle');renderQ();
+}
+function renderQ(){
+  var F=FLOORS[B.f],q=F.q[B.qi],L='ABCDE';
+  B.order=shuffle([0,1,2,3,4]);B.lock=false;B.active=true;
+  $('#qNum').textContent='SOAL '+(B.qi+1)+' / '+F.q.length;
+  $('#qText').innerHTML=fmt(q.p);
+  var box=$('#qOpts');box.innerHTML='';
+  B.order.forEach(function(oi,i){
+    var b=document.createElement('button');b.className='opt';b.type='button';
+    b.innerHTML='<span class="ltr">'+L[i]+'</span><span class="otx">'+fmt(q.o[oi])+'</span>';
+    b.onclick=function(){pick(i)};box.appendChild(b);
+  });
+  $('#fb').hidden=true;$('#bNext').hidden=true;
+}
+async function pick(i){
+  if(B.lock||!B.active)return;
+  B.lock=true;
+  var F=FLOORS[B.f],q=F.q[B.qi],ok=B.order[i]===0;
+  [].forEach.call($('#qOpts').children,function(b,k){b.disabled=true;if(B.order[k]===0)b.classList.add('ok');else if(k===i)b.classList.add('no');else b.classList.add('dim')});
+  if(ok){beep(660,.09);beep(880,.12);await heroAttack();B.enHP--;setHP(B.enHP,F.q.length)}
+  else{beep(180,.25,'sawtooth',.04,-80);await enemyAttack();B.hearts--;setHearts(B.hearts)}
+  var last=B.qi===F.q.length-1,dead=B.hearts<=0;
+  var fb=$('#fb');
+  fb.innerHTML='<b class="'+(ok?'ok':'no')+'">'+(ok?'BENAR! SERANGANMU MENGENAI':'BELUM TEPAT. KAMU TERKENA SERANGAN')+'</b>'+fmt(q.e);
+  fb.hidden=false;
+  var nb=$('#bNext');nb.hidden=false;
+  nb.textContent=dead?'LANJUT':(last?'SELESAIKAN LANTAI':'SOAL BERIKUTNYA');
+  B.active=false;
+  if(dead){B.lost=true;await heroDown()}
+  nb.focus({preventScroll:true});
+}
+$('#bNext').onclick=function(){
+  beep(480,.06);
+  var F=FLOORS[B.f];
+  if(B.lost)return showLose();
+  if(B.qi===F.q.length-1)return clearFloor();
+  B.qi++;renderQ();
+};
+document.addEventListener('keydown',function(e){
+  if(cur!=='battle'||B.lock||!B.active||e.ctrlKey||e.metaKey||e.altKey)return;
+  var k='abcde'.indexOf((e.key||'').toLowerCase());if(k>=0&&e.key.length===1)pick(k);
+});
+
+/* battle animations */
+function burst(x,y,col,n){for(var i=0;i<n;i++)B.parts.push({x:x,y:y,vx:(Math.random()-.5)*3.2,vy:-Math.random()*2.6-.4,l:22+Math.random()*14,c:col})}
+async function heroAttack(){
+  for(var i=0;i<3;i++){B.hero.dx+=3;await sleep(28)}
+  B.bolt={x:62,y:60,c:'#66d9e8',d:1};
+  while(B.bolt.x<128){B.bolt.x+=9;await sleep(22)}
+  B.bolt=null;
+  B.en.flashUntil=performance.now()+240;burst(150,62,'#ffd43b',16);beep(320,.14,'square',.05,-160);
+  for(i=0;i<4;i++){B.en.dx=(i%2?-4:4);await sleep(32)}B.en.dx=0;
+  for(i=0;i<3;i++){B.hero.dx-=3;await sleep(28)}
+  await sleep(260);
+}
+async function enemyAttack(){
+  for(var i=0;i<5;i++){B.en.dx-=14;await sleep(24)}
+  B.hero.flashUntil=performance.now()+260;burst(50,66,'#ff5d6c',16);beep(130,.2,'sawtooth',.05,-60);
+  for(i=0;i<4;i++){B.hero.dx=(i%2?-4:-1);await sleep(32)}B.hero.dx=0;
+  await sleep(120);
+  for(i=0;i<5;i++){B.en.dx+=14;await sleep(24)}
+  B.en.dx=0;await sleep(240);
+}
+async function heroDown(){B.hero.down=true;burst(40,70,'#ffd43b',12);beep(200,.4,'triangle',.04,-140);await sleep(500)}
+async function enemyDefeat(){
+  for(var i=0;i<4;i++){B.en.flashUntil=performance.now()+90;await sleep(130)}
+  burst(152,62,'#ffd43b',34);burst(152,62,'#ffffff',16);beep(500,.08);beep(700,.1);beep(1000,.16);
+  for(i=0;i<12;i++){B.en.alpha=1-(i+1)/12;await sleep(40)}
+  B.en.alpha=0;await sleep(200);
+}
+async function clearFloor(){
+  var F=FLOORS[B.f];B.active=false;setHP(0,F.q.length);
+  $('#qPanel').hidden=true;
+  await enemyDefeat();
+  var n=Math.max(1,B.hearts);
+  G.best[B.f]=Math.max(G.best[B.f],n);G.cleared=Math.max(G.cleared,B.f+1);
+  var finalFloor=B.f===FLOORS.length-1;
+  var rp=$('#rPanel');
+  rp.innerHTML='<h2>LANTAI '+(B.f+1)+' SELESAI!</h2><div class="stars big">'+stars(n)+'</div><p>'+F.after.replace(/\{nama\}/g,player)+'</p><p style="color:var(--muted);font-size:15px">Bintang = sisa hati ('+n+' dari 3). Total bintang: '+total()+' / 18.</p><div class="row">'+
+    (finalFloor?'<button class="btn" id="rToRef">KE REFLEKSI</button>':'<button class="btn" id="rToMap">KE PETA MENARA</button>')+
+    '<button class="btn alt" id="rAgain">ULANGI LANTAI</button></div>';
+  rp.hidden=false;beep(523,.1);beep(659,.1);beep(784,.2);
+  if(finalFloor)$('#rToRef').onclick=function(){beep(480,.06);renderRefleksi();go('refleksi')};
+  else $('#rToMap').onclick=function(){beep(480,.06);go('map')};
+  $('#rAgain').onclick=function(){startBattle(B.f)};
+  (finalFloor?$('#rToRef'):$('#rToMap')).focus({preventScroll:true});
+  rp.scrollIntoView({block:'nearest'});
+}
+function showLose(){
+  var F=FLOORS[B.f],rp=$('#rPanel');
+  $('#qPanel').hidden=true;
+  rp.innerHTML='<h2>'+player.toUpperCase()+' PINGSAN!</h2><p>Hatimu habis. Tenang, penjaga tidak ke mana-mana.</p><div class="tip" style="text-align:left"><b>Ingat:</b> '+fmt(F.recall)+'</div><div class="row"><button class="btn alt" id="rRead">BACA GULUNGAN</button><button class="btn" id="rRetry">COBA LAGI</button></div>';
+  rp.hidden=false;
+  $('#rRead').onclick=function(){openMateri(B.f)};
+  $('#rRetry').onclick=function(){startBattle(B.f)};
+  $('#rRetry').focus({preventScroll:true});
+  rp.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- refleksi ---------- */
+function renderRefleksi(){
+  $('#rfRows').innerHTML=FLOORS.map(function(F,i){
+    return '<div class="rrow"><div class="rt"><b>LANTAI '+(i+1)+'</b> '+F.name+'<div class="rg">'+F.goal+'</div><div class="stars">'+stars(G.best[i])+'</div></div><div class="seg" data-i="'+i+'" role="group" aria-label="Pemahaman lantai '+(i+1)+'">'+
+      RATES.map(function(r,k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(G.rate[i]===k)+'">'+r+'</button>'}).join('')+'</div></div>';
+  }).join('');
+  updateRf();
+}
+$('#rfRows').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var i=+b.parentNode.dataset.i;G.rate[i]=+b.dataset.k;beep(440+G.rate[i]*120,.06);
+  [].forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',String(x===b))});
+  updateRf();
+});
+function weak(){return FLOORS.map(function(F,i){return i}).filter(function(i){return G.best[i]<=1||G.rate[i]===0})}
+function updateRf(){
+  var all=G.rate.every(function(r){return r>=0});
+  $('#bCrystal').disabled=!all;
+  $('#rfHint').hidden=all;
+  var w=all?weak():[];
+  $('#rfSaran').innerHTML=w.length?'<div class="saran"><b>Saran:</b> ulangi '+w.map(function(i){return 'lantai '+(i+1)+' ('+FLOORS[i].name+')'}).join(', ')+' lewat peta menara supaya pemahamanmu lebih kuat.</div>':'';
+}
+$('#bCopy').onclick=function(){
+  var t='Refleksi Menara Polinom\nNama: '+player+'\nTotal bintang: '+total()+' / 18\n\n';
+  FLOORS.forEach(function(F,i){t+='Lantai '+(i+1)+' ('+F.name+'): '+G.best[i]+'/3 bintang, pemahaman: '+(G.rate[i]>=0?RATES[G.rate[i]]:'belum diisi')+'\n'});
+  t+='\nBagian paling sulit: '+($('#rf1').value||'-')+'\nCara yang membantu: '+($('#rf2').value||'-')+'\nRencana belajar: '+($('#rf3').value||'-')+'\n';
+  var out=$('#copyOut'),btn=this;
+  function fallback(){out.value=t;out.hidden=false;out.focus();out.select();btn.textContent='TEKS DIPILIH, SALIN MANUAL'}
+  try{navigator.clipboard.writeText(t).then(function(){btn.textContent='TERSALIN!';setTimeout(function(){btn.textContent='SALIN RINGKASAN'},1800)},fallback)}catch(e){fallback()}
+};
+$('#bCrystal').onclick=function(){beep(520,.1);beep(780,.14);showEnding()};
+
+/* ---------- ending ---------- */
+var endKind='gold';
+function showEnding(){
+  var t=total();endKind=t>=16?'gold':(t>=10?'silver':'bronze');
+  var E=ENDINGS[endKind];
+  $('#ePanel').hidden=true;go('ending');
+  dE.start(E.lines,function(){renderEndPanel()});
+}
+function renderEndPanel(){
+  var E=ENDINGS[endKind],w=weak();
+  var rows=FLOORS.map(function(F,i){return '<tr><td>'+(i+1)+'. '+F.name+'</td><td><div class="stars" style="justify-content:flex-end">'+stars(G.best[i])+'</div></td></tr>'}).join('');
+  var p=$('#ePanel');
+  p.innerHTML='<div class="etitle"><small>'+E.title+'</small><h2>'+E.sub.toUpperCase()+'</h2></div><table class="sumtbl">'+rows+'<tr><td><b>Total bintang</b></td><td><b>'+total()+' / 18</b></td></tr></table>'+
+    (w.length?'<div class="saran"><b>Saran:</b> perkuat '+w.map(function(i){return 'lantai '+(i+1)}).join(', ')+' agar ending berikutnya lebih cerah.</div>':'<p>Semua lantai kamu kuasai dengan baik. Kristal menyala penuh.</p>')+
+    '<div class="row"><button class="btn alt" id="eMap">KEMBALI KE PETA</button><button class="btn" id="eNew">MAIN DARI AWAL</button></div>';
+  p.hidden=false;
+  $('#eMap').onclick=function(){go('map')};
+  $('#eNew').onclick=function(){G=newGame();['rf1','rf2','rf3'].forEach(function(id){$('#'+id).value=''});$('#copyOut').hidden=true;go('title')};
+  p.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- drawing ---------- */
+var ctxs={
+  title:$('#cTitle').getContext('2d'),prolog:$('#cProlog').getContext('2d'),map:$('#cMap').getContext('2d'),
+  ending:$('#cEnd').getContext('2d'),battle:$('#cBattle').getContext('2d')
+};
+Object.keys(ctxs).forEach(function(k){ctxs[k].imageSmoothingEnabled=false});
+
+function drawTower(c,mode,t,lit,crys){
+  var W=192,sk={night:['#0b0820','#120d33','#1a1342','#251a55'],dusk:['#1c1040','#3b1d60','#7b2f66','#c0505f'],dawn:['#3a2f86','#7a62b8','#e58aa0','#ffd08a']}[mode];
+  for(var i=0;i<4;i++){c.fillStyle=sk[i];c.fillRect(0,i*24,W,24)}
+  c.fillStyle='#ffffff';
+  if(mode!=='dawn')for(i=0;i<46;i++){var sx=(i*47+13)%W,sy=(i*31+7)%62;if(Math.sin(t/500+i*1.7)>-0.3)c.fillRect(sx,sy,1,1)}
+  if(mode==='dawn')disc(c,150,76,11,'#ffd43b');else disc(c,36,24,8,'#e9e4ff');
+  for(var x=0;x<W;x++){var h=14+Math.round(5*Math.sin(x/19)+3*Math.sin(x/7+1));c.fillStyle=mode==='dawn'?'#3d2f6e':'#0f0b2b';c.fillRect(x,96-h,1,h)}
+  c.fillStyle=mode==='dawn'?'#2c2358':'#0a0720';c.fillRect(0,96,W,24);
+  c.fillStyle=mode==='dawn'?'#4d8f6a':'#24533f';c.fillRect(0,96,W,2);
+  var bx=78,bw=36,top=30;
+  c.fillStyle='#4a4380';c.fillRect(bx,top,bw,96-top);
+  bricks(c,bx,top,bw,96-top,'#322d63',6,12);
+  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(bx+bw-6,top,6,96-top);
+  c.fillStyle='#5a52a0';c.fillRect(bx-6,18,bw+12,14);
+  c.fillStyle='#3a3470';c.fillRect(bx-6,30,bw+12,2);
+  c.fillStyle='#5a52a0';for(x=bx-6;x<bx+bw+6;x+=8)c.fillRect(x,12,5,6);
+  var wy={6:22,5:36,4:46,3:56,2:66,1:76};
+  for(var f=1;f<=6;f++){var on=f<=lit;c.fillStyle='#231d52';c.fillRect(93,wy[f]-1,6,8);c.fillStyle=on?'#ffd43b':'#120e30';c.fillRect(94,wy[f],4,6);if(on){c.globalAlpha=.18;c.fillStyle='#ffd43b';c.fillRect(90,wy[f]-3,12,12);c.globalAlpha=1}}
+  c.fillStyle='#2a1c14';c.fillRect(91,86,10,10);c.fillRect(92,84,8,2);c.fillStyle='#ffd43b';c.fillRect(98,91,1,1);
+  var pulse=Math.sin(t/300)*.5+.5,col=crys==='bright'?'#66d9e8':(crys==='dim'?'#8aa0d6':'#c2255c');
+  c.globalAlpha=.2+.25*pulse;disc(c,96,7,crys==='bright'?13:8,col);c.globalAlpha=1;
+  c.fillStyle=col;for(i=-4;i<=4;i++){var ww=4-Math.abs(i);c.fillRect(96-ww,7+i,ww*2+1,1)}
+  c.fillStyle='#ffffff';c.fillRect(94,5,1,2);
+  if(crys==='bright'){c.fillStyle='#ffffff';for(i=0;i<8;i++){var a=t/700+i*Math.PI/4;c.fillRect(Math.round(96+Math.cos(a)*14),Math.round(7+Math.sin(a)*14),1,1)}}
+  if(crys==='curse'&&!RM&&(t%7000)<110){c.globalAlpha=.16;c.fillStyle='#ffffff';c.fillRect(0,0,W,96);c.globalAlpha=1}
+  spr(c,SPR.hero,60,82,1);
+}
+function torch(c,x,y,t){
+  c.fillStyle='#5b3a1c';c.fillRect(x,y+6,3,10);c.fillRect(x-2,y+4,7,3);
+  var f=Math.floor(t/110+x)%3;
+  c.fillStyle='#ff922b';c.fillRect(x-1,y-3-f%2,5,7+f%2);c.fillStyle='#ffd43b';c.fillRect(x,y-1-f%2,3,4);
+  c.globalAlpha=.07;c.fillStyle='#ffa94d';[28,20,12].forEach(function(r){c.fillRect(x+1-r,y+2-r,r*2,r*2)});c.globalAlpha=1;
+}
+function drawBattle(c,t){
+  var F=FLOORS[B.f],W=192,s=3;
+  c.fillStyle=F.wall;c.fillRect(0,0,W,84);bricks(c,0,0,W,84,F.mortar,8,16);
+  c.fillStyle='#0b0820';c.fillRect(86,14,20,30);c.fillRect(88,12,16,2);c.fillRect(90,10,12,2);
+  c.fillStyle='#ffffff';if(Math.sin(t/400)>-.2)c.fillRect(92,20,1,1);if(Math.sin(t/330+2)>-.2)c.fillRect(100,32,1,1);c.fillRect(97,26,1,1);
+  c.fillStyle='#6b64b0';c.fillRect(84,14,2,30);c.fillRect(106,14,2,30);c.fillRect(86,28,20,2);c.fillRect(84,44,24,2);
+  c.fillStyle=F.ban;c.fillRect(56,8,12,22);c.fillRect(56,30,4,3);c.fillRect(64,30,4,3);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(58,10,2,18);
+  torch(c,30,30,t);torch(c,162,30,t);
+  c.fillStyle='#0e0b26';c.fillRect(0,84,W,24);c.fillStyle='#3b3470';c.fillRect(0,84,W,2);
+  c.fillStyle='#1a1540';for(var x=0;x<W;x+=24)c.fillRect(x,86,1,22);c.fillRect(0,96,W,1);
+  // enemy
+  var E=SPR[F.sprite],rows=E.r.length,now=performance.now();
+  var float=(F.sprite==='bat'||F.sprite==='ghost');
+  var bob=Math.round(Math.sin(t/(float?240:300))*(float?3:1.2));
+  var ex=134+B.en.dx,ey=84-rows*s-(E.lift||0)+bob;
+  c.fillStyle='rgba(0,0,0,.4)';c.fillRect(138,84,28,3);
+  if(B.en.alpha>0){
+    if(E.aura){c.globalAlpha=(.14+.08*Math.sin(t/260))*B.en.alpha;disc(c,152,66,26,'#c2255c');}
+    c.globalAlpha=B.en.alpha*(E.alpha||1);
+    spr(c,E,ex,ey,s,now<B.en.flashUntil?'#ffffff':null);
+    c.globalAlpha=1;
+  }
+  // hero
+  var hh=SPR.hero.r.length*s,hx=22+B.hero.dx,hy=84-hh+(Math.sin(t/380)>0?0:1);
+  c.fillStyle='rgba(0,0,0,.4)';c.fillRect(24,84,28,3);
+  if(B.hero.down){c.save();c.translate(Math.round(hx-2),84);c.rotate(-Math.PI/2);spr(c,SPR.hero,0,0,s,null);c.restore()}
+  else spr(c,SPR.hero,hx,hy,s,now<B.hero.flashUntil?'#ff5d6c':null);
+  if(!B.hero.down){var gl=Math.sin(t/200)>0?'#b2f2ff':'#66d9e8';c.fillStyle=gl;c.fillRect(Math.round(hx+33),Math.round(hy-1),3,3)}
+  // bolt
+  if(B.bolt){c.fillStyle=B.bolt.c;c.fillRect(B.bolt.x,B.bolt.y,10,4);c.fillStyle='#ffffff';c.fillRect(B.bolt.x+4,B.bolt.y+1,6,2);c.globalAlpha=.4;c.fillStyle=B.bolt.c;c.fillRect(B.bolt.x-10,B.bolt.y+1,10,2);c.globalAlpha=1}
+  // particles
+  for(var i=B.parts.length-1;i>=0;i--){var p=B.parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.14;p.l--;if(p.l<=0){B.parts.splice(i,1);continue}c.globalAlpha=Math.min(1,p.l/10);c.fillStyle=p.c;c.fillRect(Math.round(p.x),Math.round(p.y),2,2)}
+  c.globalAlpha=1;
+}
+function frame(ts){
+  var t=RM?0:ts;
+  if(cur==='title'||cur==='prolog')drawTower(ctxs[cur],'night',t,0,'curse');
+  else if(cur==='map')drawTower(ctxs.map,'night',t,G.cleared,'curse');
+  else if(cur==='ending'){var E=ENDINGS[endKind];drawTower(ctxs.ending,E.mode,t,6,E.crys)}
+  else if(cur==='battle')drawBattle(ctxs.battle,t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+renderGoals();setHearts(3);
+go('title');
+})();
+</script>
+
+</body></html>
